@@ -2,7 +2,7 @@
   "global": {
     "files": "/../../src/**/*.*",
     // the BSP of the host page: ABAP Cloud has no BSP applications - there
-    // the host page is served next to the system (README, "ABAP Cloud")
+    // the host page is served next to the system (README, "Without a BSP")
     "exclude": ["/src/02/z2ui5_xl"]
   },
   "dependencies": [

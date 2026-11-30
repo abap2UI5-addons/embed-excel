@@ -2,7 +2,7 @@
 // Office.js replaced by test/e2e/office-stub.js, the demo app of src/01 on
 // abap2UI5 in Node. It proves that the page boots, the embedded abap2UI5 app
 // renders in it, and z2ui5.cc.ExcelBridge drives the (stubbed) Excel API -
-// not that a real Excel accepts the add-in: that takes Excel and an
+// not that a real Excel accepts the add-in: that takes Excel and a
 // Microsoft 365 tenant (README, "What is tested").
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
