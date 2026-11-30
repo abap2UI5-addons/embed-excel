@@ -184,6 +184,10 @@ test("refuses what Office or the host page would refuse", () => {
     [["--host", HOST, "--id", "nope"], /no GUID/],
     [["--host", HOST, "--version", "1.0.0.0.0"], /not n.n.n.n/],
     [["--host", HOST, "--param", "app=X"], /are taken/],
+    // the host page sets these itself, from Office.onReady( )
+    [["--host", HOST, "--param", "office_host=X"], /are taken/],
+    // SEOCLSNAME: 30 characters, the namespace included
+    [["--host", HOST, "--app", `/ABC/${"X".repeat(26)}`], /no ABAP class name/],
     [["--host", HOST, "--app-domain", "http://idp.example"], /not https/],
     [["--host", HOST, "--icons", "http://cdn.example/"], /not https/],
     // the name also goes into GetStarted.Title "<name> is ready" (125)

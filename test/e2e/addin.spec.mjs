@@ -2,7 +2,7 @@
 // Office.js replaced by test/e2e/office-stub.js, the demo app of src/01 on
 // abap2UI5 in Node. It proves that the page boots, the embedded abap2UI5 app
 // renders in it, and z2ui5.cc.ExcelBridge drives the (stubbed) Excel API -
-// not that a real Excel accepts the add-in: that takes Excel and an
+// not that a real Excel accepts the add-in: that takes Excel and a
 // Microsoft 365 tenant (README, "What is tested").
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -123,6 +123,15 @@ test("Take selection reads the selected cells into the app", async ({
   await expect(page.getByText("MAT-2")).toBeVisible();
   // a date cell comes back as the ISO date an ABAP d takes
   await expect(page.getByText("2024-01-02")).toBeVisible();
+  // one row: the status says "row", not "rows"
+  await page.evaluate(() => {
+    const sel = window.__excel.selection;
+    sel.address = "Sheet1!A5:C5";
+    sel.values = [sel.values[0]];
+    sel.numberFormat = [sel.numberFormat[0]];
+  });
+  await page.getByRole("button", { name: "Take selection" }).click();
+  await expect(strip(page, "1 row taken from Sheet1!A5:C5")).toBeVisible();
   expect(problems).toEqual([]);
 });
 
