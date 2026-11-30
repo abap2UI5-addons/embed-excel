@@ -270,7 +270,7 @@ CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
         sheet_name = |Materials { exports + 1 }|.
         show_status( text = |Written to { client->get_event_arg( ) }| type = `Success` ).
       WHEN `XL_READ`.
-        show_status( text = |{ lines( selection ) } rows taken from { client->get_event_arg( ) }|
+        show_status( text = |{ lines( selection ) } { COND #( WHEN lines( selection ) = 1 THEN `row` ELSE `rows` ) } taken from { client->get_event_arg( ) }|
                      type = `Information` ).
       WHEN `XL_SELECTION`.
         show_status( text = |Selected in Excel: { client->get_event_arg( ) }|

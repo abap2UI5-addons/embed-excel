@@ -123,6 +123,15 @@ test("Take selection reads the selected cells into the app", async ({
   await expect(page.getByText("MAT-2")).toBeVisible();
   // a date cell comes back as the ISO date an ABAP d takes
   await expect(page.getByText("2024-01-02")).toBeVisible();
+  // one row: the status says "row", not "rows"
+  await page.evaluate(() => {
+    const sel = window.__excel.selection;
+    sel.address = "Sheet1!A5:C5";
+    sel.values = [sel.values[0]];
+    sel.numberFormat = [sel.numberFormat[0]];
+  });
+  await page.getByRole("button", { name: "Take selection" }).click();
+  await expect(strip(page, "1 row taken from Sheet1!A5:C5")).toBeVisible();
   expect(problems).toEqual([]);
 });
 
