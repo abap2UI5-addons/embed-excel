@@ -55,7 +55,8 @@ export const DEFAULTS = {
 };
 
 export const ICON_SIZES = [16, 32, 64, 80];
-const CLASS_NAME = /^(\/[A-Z0-9_]{1,10}\/)?[A-Z0-9_]{1,30}$/;
+// an ABAP class name: 30 characters at most, a namespace like /ABC/ included
+const CLASS_NAME = /^(?=.{1,30}$)(\/[A-Z0-9_]{1,10}\/)?[A-Z0-9_]{1,30}$/;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VERSION = /^\d{1,5}(\.\d{1,5}){0,3}$/;
 // the length limits of the manifest schema: ShortString 125, LongString 250
@@ -217,10 +218,10 @@ export function buildManifest(opts) {
     const name = eq > 0 ? p.slice(0, eq) : "";
     if (
       !/^[A-Za-z][A-Za-z0-9_]*$/.test(name) ||
-      /^(app|endpoint)$/i.test(name)
+      /^(app|endpoint|office_host|office_platform)$/i.test(name)
     ) {
       throw new Error(
-        `--param '${p}' is no name=value (app and endpoint are taken)`,
+        `--param '${p}' is no name=value (app, endpoint, office_host and office_platform are taken)`,
       );
     }
     query.append(name, p.slice(eq + 1));

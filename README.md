@@ -154,12 +154,13 @@ npm run manifest -- --host https://my.sap.example \
 | `--client`, `--language` | `sap-client`, `sap-language` for the page |
 | `--theme` | `sap-ui-theme` - `sap_fiori_3` on a system below UI5 1.102 |
 | `--endpoint` | The abap2UI5 service when it is not `/sap/bc/z2ui5` |
-| `--param name=value` | A startup parameter for the app (`client->get( )-t_comp_params`); repeatable |
+| `--param name=value` | A startup parameter for the app (`client->get( )-t_comp_params`); repeatable - not `app`, `endpoint`, `office_host` or `office_platform` |
 | `--app-domain` | Another origin the task pane may navigate to (identity provider); repeatable |
 | `--icons` | Where the icons are served: a folder URL with `icon-16/32/64/80.png` of `manifest/icons/` (default: this repository on GitHub) |
 | `--id` | The add-in id. Default: derived from host, path and app, so writing the manifest again keeps it |
 | `--version` | `1.0.0.0` by default - raise it with every change to a deployed manifest |
 | `--name`, `--description`, `--provider`, `--button`, `--support-url` | What users see |
+| `--out` | The file to write (default `manifest.xml`; `-` writes to stdout) |
 
 One manifest per app: each `--app` gives an add-in of its own with its own
 id and ribbon button. The template is `manifest/manifest.template.xml`
