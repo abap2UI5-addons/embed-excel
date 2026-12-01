@@ -40,13 +40,13 @@ Three things are **not** here and must not be copied in:
 
 | Path | |
 |---|---|
-| `webapp/` | The host page, the source of the BSP: `index.html`, `host.js` (the UI5 module that starts the app), `office_init.js` and `history_cache.js` (around Office.js), `host.css`, `commands.html` (the manifest's FunctionFile) |
+| `webapp/` | The host page, the source of the BSP: `index.html`, `host.js` (the UI5 module that starts the app), `office_init.js` and `history_cache.js` (around Office.js), `logon.js` (the session check and the logon in a window - the same file in embed-teams), `auth.html` / `auth.js` (the logon page the dialog shows, plain DOM), `host.css`, `commands.html` (the manifest's FunctionFile) |
 | `src/01/` | `Z2UI5_CL_XL_DEMO`, the demo app |
 | `src/02/` | **Generated**: the BSP `Z2UI5_XL` (pages, page directory, `UI5RepositoryPathMapping.xml`), its two ICF nodes, `package.devc.xml` - `npm run bsp` |
 | `manifest/` | `manifest.template.xml` and the icons it points at (`icons/icon-<size>.png`) |
 | `scripts/build-bsp.mjs` | `webapp/` + the embed control -> `src/02` (`npm run bsp`, `bsp:check`), or -> `dist/` (`npm run dist`) |
 | `scripts/manifest.mjs` | The manifest generator (`npm run manifest -- --host ...`) |
-| `test/*.test.mjs` | Node tests: the manifest, the BSP format, the host page rules (`npm test`) |
+| `test/*.test.mjs` | Node tests: the manifest, the BSP format, the host page rules, `logon.js` (`npm test`) |
 | `test/e2e/` | The Playwright smoke test: `server.mjs` (one origin like the system: the BSP as delivered, `@abap2ui5/node-runtime` with the demo, UI5 from npm), `office-stub.js`, `addin.spec.mjs`, `build-backend.mjs` |
 | `examples/approuter/` | Serving the host page without a BSP - documented, not tested |
 | `abaplint.jsonc`, `.github/abaplint/` | ABAP Standard (v750), ABAP Cloud, 7.02 |
@@ -80,6 +80,16 @@ holds most of them; keep it in step.
   path on its own origin; never accept a URL from outside for the endpoint or
   for a script. The `app` parameter is checked against an ABAP class name
   before anything starts.
+- **The logon is `logon.js`'s, and the same in embed-teams.** The host page
+  asks the service for a session before the app starts (a `HEAD`, redirect
+  manual); only a clear "logon" answer (401, a redirect, an HTML page) shows
+  *Sign in* - anything else starts the app, so the desktop and a system the
+  probe misreads still run. The dialog opens **in the click** (a later one
+  is blocked), the Storage Access API is asked only in a frame and only
+  after the dialog. The logon page is a path on this origin (`logon.path`),
+  never a URL from outside; `auth.html` loads Office.js like the host page
+  and reports to the task pane only what it probed itself. A change to
+  `logon.js` or `test/logon.test.mjs` goes into both repositories.
 - **The page decides nothing about the app.** It picks the class, hands over
   the URL parameters and `office_host` / `office_platform`, and shows one
   plain-DOM message line (textContent only) when Office or the app is not

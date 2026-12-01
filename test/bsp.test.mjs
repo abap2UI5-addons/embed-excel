@@ -63,7 +63,15 @@ test("every page is in the page directory, the start page is index.html", () => 
     wapa,
     /<PAGENAME>index\.html<\/PAGENAME>\n\s+<MIMETYPE>text\/html<\/MIMETYPE>\n\s+<IS_START_PAGE>X<\/IS_START_PAGE>/,
   );
-  assert.ok(pages.includes("thirdparty/z2ui5/embed/Container.js"));
+  for (const page of [
+    "auth.html",
+    "auth.js",
+    "logon.js",
+    "host.js",
+    "thirdparty/z2ui5/embed/Container.js",
+  ]) {
+    assert.ok(pages.includes(page), page);
+  }
 });
 
 test("the ICF nodes carry abapGit's file names", () => {
@@ -86,14 +94,33 @@ test("the host page loads Office.js first, from Microsoft's CDN, in the head", (
   const cache = head.indexOf('src="history_cache.js"');
   const init = head.indexOf('src="office_init.js"');
   const ui5 = head.indexOf('src="resources/sap-ui-core.js"');
+  const logon = head.indexOf('src="logon.js"');
   assert.ok(
-    cache >= 0 && office > cache && init > office && ui5 > init,
-    "history_cache, office.js, office_init, UI5",
+    cache >= 0 &&
+      office > cache &&
+      init > office &&
+      logon > init &&
+      ui5 > logon,
+    "history_cache, office.js, office_init, logon, UI5",
   );
+  // the logon page: a dialog of Office has to load Office.js as well
+  const auth = webapp("auth.html");
+  const order = [
+    'src="history_cache.js"',
+    'src="https://officeapis.public.onecdn.static.microsoft/1/office.js"',
+    'src="office_init.js"',
+    'src="logon.js"',
+    'src="auth.js"',
+  ].map((tag) => auth.indexOf(tag));
+  assert.ok(order[0] >= 0, "auth.html: history_cache");
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(order[i] > order[i - 1], `auth.html: script ${i} in order`);
+  }
+  assert.doesNotMatch(auth, /sap-ui-core/);
 });
 
 test("the host page has no inline script and no inline handler", () => {
-  for (const name of ["index.html", "commands.html"]) {
+  for (const name of ["index.html", "commands.html", "auth.html"]) {
     const html = webapp(name);
     for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
       assert.match(m[1], /\bsrc=/, `${name}: a script without src`);
@@ -116,8 +143,15 @@ test("UI5 is bootstrapped from the system, frameable, with the add-in's roots", 
 });
 
 test("host.js stays on the UI5 1.71 floor and away from eval", () => {
-  const js =
-    webapp("host.js") + webapp("office_init.js") + webapp("history_cache.js");
+  const js = [
+    "host.js",
+    "office_init.js",
+    "history_cache.js",
+    "auth.js",
+    "logon.js",
+  ]
+    .map(webapp)
+    .join("\n");
   assert.doesNotMatch(
     js,
     /\beval\s*\(|new Function|innerHTML|insertAdjacentHTML|document\.write/,

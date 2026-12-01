@@ -18,7 +18,7 @@ with abapGit, a demo app, the manifest generator and the tests.
 
 > **Status: proof of concept.** CI proves the host page, the embedded app and
 > the bridge against a stand-in for Office.js. Nobody has run it in a real
-> Excel yet - see [What is tested](#what-is-tested).
+> Excel yet - see [What is tested](#what-is-tested) and [Next](#next).
 
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
@@ -31,6 +31,7 @@ with abapGit, a demo app, the manifest generator and the tests.
 - [Usage](#usage)
 - [Limitations](#limitations)
 - [What is tested](#what-is-tested)
+- [Next](#next)
 - [Development](#development)
 - [Contributing](#contributing)
 
@@ -92,7 +93,8 @@ reverse proxy that puts both under one host ([Without a BSP](#without-a-bsp)).
    runs abap2UI5 - branch `main`, or on NetWeaver 7.02 - 7.40 the branch
    `702`, downported automatically from `main` on every push. It brings
    - `Z2UI5_CL_XL_DEMO` - the demo app (`src/01`),
-   - the BSP application `Z2UI5_XL` - the host page and the embed control
+   - the BSP application `Z2UI5_XL` - the host page, the logon page and the
+     embed control
      (`src/02`, generated - see [Development](#development)),
    - the ICF nodes `/sap/bc/ui5_ui5/sap/z2ui5_xl` and `/sap/bc/bsp/sap/z2ui5_xl`.
 2. **SICF**: check that `/sap/bc/ui5_ui5/sap/z2ui5_xl` is active, with the
@@ -132,12 +134,15 @@ page of the system, from `main` - write the manifest with
 ## The manifest
 
 Office add-ins are registered by a manifest. This repository writes the
-**add-in only manifest** (XML), which every Excel platform installs - the
-unified manifest for Microsoft 365 (JSON) is not supported by the perpetual
-versions of Office on Windows (Office 2019, 2021, LTSC) and needs Microsoft
-365 builds from 2501 on Windows and 16.103 on the Mac (Microsoft: *Office Add-ins with the unified app
-manifest*, "Client and platform support"), which many SAP customers do not
-have everywhere.
+**add-in only manifest** (XML), which every Excel platform installs. The
+unified manifest for Microsoft 365 (JSON) is generally available for Excel
+add-ins since July 2026 (Microsoft 365 developer blog, *Unified manifest
+for Office Add-ins now GA*), but only for Microsoft 365: the perpetual
+versions of Office on Windows (Office 2019, 2021, LTSC) do not install it,
+and it needs current Microsoft 365 builds (Microsoft: *Office Add-ins with
+the unified app manifest*, "Client and platform support" - check it for
+your builds), which many SAP customers do not have everywhere. A unified
+manifest would be an addition here, not a replacement.
 
 ```bash
 npm ci
@@ -154,7 +159,8 @@ npm run manifest -- --host https://my.sap.example \
 | `--client`, `--language` | `sap-client`, `sap-language` for the page |
 | `--theme` | `sap-ui-theme` - `sap_fiori_3` on a system below UI5 1.102 |
 | `--endpoint` | The abap2UI5 service when it is not `/sap/bc/z2ui5` |
-| `--param name=value` | A startup parameter for the app (`client->get( )-t_comp_params`); repeatable - not `app`, `endpoint`, `office_host` or `office_platform` |
+| `--logon` | The logon page when it is not `auth.html` next to the host page: the copy behind the SAP logon, e.g. `/sap/bc/bsp/sap/z2ui5_xl/auth.html` - [Excel on the web](#excel-on-the-web) |
+| `--param name=value` | A startup parameter for the app (`client->get( )-t_comp_params`); repeatable - not `app`, `endpoint`, `logon`, `office_host` or `office_platform` |
 | `--app-domain` | Another origin the task pane may navigate to (identity provider); repeatable |
 | `--icons` | Where the icons are served: a folder URL with `icon-16/32/64/80.png` of `manifest/icons/` (default: this repository on GitHub) |
 | `--id` | The add-in id. Default: derived from host, path and app, so writing the manifest again keeps it |
@@ -205,8 +211,9 @@ the task pane.
 ## Excel on the web
 
 Best effort. Excel on the web shows the task pane in a sandboxed iframe of
-an Office page (`*.cloud.microsoft`, `*.officeapps.live.com`, ...), so two
-things that do not matter on the desktop decide here:
+an Office page (`*.cloud.microsoft`, `*.officeapps.live.com`, ...), so
+framing and cookies, which do not matter on the desktop, decide here - and
+the logon moves into a dialog:
 
 1. **Framing.** The host page's response must allow those ancestors and must
    not carry `X-Frame-Options: DENY/SAMEORIGIN`:
@@ -235,10 +242,48 @@ things that do not matter on the desktop decide here:
    cookies*). The logon itself is a page of the system in the iframe -
    identity providers that refuse to be framed fail there.
 
-A sturdier logon for the web - the Office dialog API
-(`Office.context.ui.displayDialogAsync`) opening the system's logon in a
-top-level window, then a first-party session (Storage Access API, or a
-token) - is an open follow-up, not built.
+3. **The logon in a dialog.** Before the app starts, the host page asks the
+   abap2UI5 service whether it has a session (a `HEAD`, which runs no app).
+   On the desktop there is one - the task pane is a window of its own and
+   the page came after the SAP logon - and nothing else happens. Without a
+   session (`401`, a redirect or a logon page as the answer) the page shows
+   **Sign in** instead of the app and opens the **logon page** `auth.html`
+   in a dialog of Office (`Office.context.ui.displayDialogAsync`): a
+   top-level window, where SAML, Kerberos or a password logon work as in a
+   browser. When the dialog is gone the page asks the service again and
+   starts the app.
+
+   For an identity provider that refuses to be framed, the two pages need
+   different logon settings in SICF:
+
+   - **The host page without a logon**, so that it can show the button at
+     all: the node `/sap/bc/ui5_ui5/sap/z2ui5_xl` with a technical user in
+     its *Logon Data* (a user without authorizations - the pages are static
+     files). Check that the node issues no logon ticket for that user. The
+     desktop then signs in through the dialog as well.
+   - **The logon page behind the logon**: the BSP has a second node,
+     `/sap/bc/bsp/sap/z2ui5_xl`, which serves the same pages. Give it the
+     logon of abap2UI5's `/sap/bc/z2ui5` and write the manifest with
+     `--logon /sap/bc/bsp/sap/z2ui5_xl/auth.html`. Opened in the dialog, the
+     system shows its logon first and `auth.html` after it; the page tells
+     the task pane (`Office.context.ui.messageParent`), which closes the
+     dialog.
+   - **The abap2UI5 service** keeps its logon.
+
+   Without `--logon` the dialog shows `auth.html` next to the host page.
+   Where that copy is not behind a logon, it says so and offers the
+   abap2UI5 service itself as the logon: the user signs in there and closes
+   the dialog by hand. An identity provider the dialog is sent to may need
+   `--app-domain` - not verified.
+
+   The dialog sets the session cookies as first-party cookies; the iframe
+   reads them as third-party cookies (point 2), so they **must not be
+   `Partitioned`** - a partitioned cookie of the dialog is not the
+   iframe's. Where the browser keeps third-party cookies from the iframe
+   anyway (Safari), the page asks for them with the Storage Access API after
+   the logon: one more click on **Continue**, and the browser may show a
+   prompt of its own. Where neither helps, the task pane keeps showing
+   *Sign in*.
 
 ## Content-Security-Policy
 
@@ -301,7 +346,8 @@ serve the host page **on the same origin** as the abap2UI5 service:
 
 - `npm run dist` writes the host page with the embed control to `dist/`.
 - `examples/approuter/` has an `xs-app.json` that serves `dist/`, routes
-  `/sap/bc/z2ui5` to the system and `resources/` to UI5 - see its README.
+  `/sap/bc/z2ui5` to the system and `resources/` to UI5 - see its README,
+  also for the logon dialog.
 - Write the manifest for that origin and path:
   `npm run manifest -- --host https://<approuter> --path /index.html`
   (plus `--endpoint` when the service has another path).
@@ -396,6 +442,9 @@ ABAP Standard, ABAP Cloud and the 7.02 downport.
   and every row also travels through the abap2UI5 model.
 - **Excel on the web** depends on third-party cookies and framing headers -
   best effort, see above.
+- **A session that ends while the app runs** is reported by the abap2UI5
+  frontend ("Session expired"); the task pane does not open the logon
+  dialog by itself then - close and open it again.
 - **One app per manifest**; the task pane shows the app the manifest names.
 - **Not tested in a real Excel by CI** - see below.
 - The abap2UI5 frontend is built to own its page; embedded, it still shows
@@ -410,6 +459,8 @@ ABAP Standard, ABAP Cloud and the 7.02 downport.
 | The embedded app renders (UI5 1.136 and the 1.71 floor) | the same, with the BSP pages exactly as abapGit delivers them |
 | Export writes a table into a new sheet (values, number formats, leading zeros, dates) | the stub records every `Excel.run` call |
 | Take selection, Follow selection, an Excel error, outside Office, a bad `app` | the same |
+| The logon: no session -> *Sign in* -> the logon page in a dialog (behind a logon that redirects to an identity provider and back) -> the app starts; the logon page without a logon | the same - the test server asks for a logon, the stub opens a real window |
+| `logon.js`: paths, the answers of the service, the order of dialog and Storage Access API | `npm test`, in a sandbox |
 | The manifest: well-formed, Microsoft's reader, element order, every `resid`, option checks | `npm test` (offline); Microsoft's validation service in CI (online) |
 | The BSP: abapGit format, page directory, ICF file names, generated = committed | `npm test`, `npm run bsp:check` |
 | The demo app | abaplint (Standard, Cloud, 7.02), the abap2UI5 linter |
@@ -419,12 +470,48 @@ on Windows, Mac and the web load the add-in from the manifest; the real
 Office.js against the host page (its CSP needs, the history workaround);
 the real Excel API behaviour (`worksheets.add`, tables, number formats,
 selection events) beyond what the stub models; logon in the task pane;
+**the logon dialog against a real system** - what an ICF node answers a
+`HEAD` without a session, the node `/sap/bc/bsp/sap/z2ui5_xl` serving
+`auth.html` and its scripts, Office's dialog on each platform, the session
+cookies reaching the iframe, the Storage Access API in Safari;
 `frame-ancestors` and cookies in Excel on the web; the ICM rewrite example;
 the approuter example; the icons through Office's cache; central deployment.
 
 The smoke test runs on `@abap2ui5/node-runtime`, whose frontend bundle
 brings `z2ui5.cc.ExcelBridge` (1.147.0 and later); the test fails when UI5
 has to ask for the control as a file of its own.
+
+## Next
+
+The open points, in the order they should be taken:
+
+1. **Run it in a real Excel.** Nothing below is worth building before the
+   list under [What is tested](#what-is-tested), "Not verified", is worked
+   through with a Microsoft 365 tenant and an SAP system reachable over
+   https: the add-in installs from the manifest, the task pane loads in
+   Excel on Windows, on the Mac and on the web, the bridge writes and reads
+   a real workbook, the logon dialog opens and its session reaches the
+   iframe. It settles the `frame-ancestors` list, the Content-Security-Policy
+   and the ICM rule of this README, what an ICF node answers the session
+   check, and whether the BSP's second node serves the logon page.
+2. **The logon dialog again when the session ends while the app runs.**
+   Today the abap2UI5 frontend reports "Session expired" and the user opens
+   the task pane again. The host page needs to hear of it - a hook in the
+   abap2UI5 frontend or in the embed control.
+3. **Single sign-on with the Microsoft 365 user** instead of a logon in the
+   dialog: a token from Office and an SAP system that accepts it. It depends
+   on the landscape (token exchange, or a proxy in front), so it will be a
+   documented reference setup rather than code that fits every system - and
+   the abap2UI5 frontend cannot send a token with its requests yet.
+4. **One source for what embed-excel and embed-teams share.** `logon.js` and
+   its test are the same bytes in both, kept in step by hand; the BSP
+   build and the test server are copies as well. A shared package would end
+   that.
+5. **The unified manifest as a second output** of `npm run manifest`, next
+   to the XML one - one package for Excel, Teams and Outlook where
+   Microsoft 365 is current everywhere ([The manifest](#the-manifest)).
+6. **A first release**: a tag, a version in `changelog.txt`, and the
+   "proof of concept" status gone - after point 1.
 
 ## Development
 

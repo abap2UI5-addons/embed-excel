@@ -20,5 +20,10 @@ needs (README, "How it works").
   `X-Frame-Options`, and the Content-Security-Policy it sends (for example
   through the approuter's `httpHeaders` environment variable) needs the
   `frame-ancestors` of the main README.
+- The approuter's XSUAA logon is a redirect: in the iframe of Excel on the
+  web it does not work. For the logon dialog, serve `index.html`, its
+  scripts and styles with `"authenticationType": "none"` (routes of their
+  own before the last one) and keep `auth.html` and the service behind
+  `xsuaa`; the manifest then needs no `--logon`.
 - abap2UI5 fetches a CSRF token when the approuter's route asks for one
   (abap2UI5 1.146.0 and later).

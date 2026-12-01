@@ -153,6 +153,8 @@ test("parameters reach the task pane URL, escaped", () => {
     "sap_fiori_3",
     "--language",
     "DE",
+    "--logon",
+    "/sap/bc/bsp/sap/z2ui5_xl/auth.html",
     "--endpoint",
     "/sap/bc/z2ui5_custom",
     "--param",
@@ -166,6 +168,10 @@ test("parameters reach the task pane URL, escaped", () => {
   assert.equal(url.searchParams.get("sap-ui-theme"), "sap_fiori_3");
   assert.equal(url.searchParams.get("sap-language"), "DE");
   assert.equal(url.searchParams.get("endpoint"), "/sap/bc/z2ui5_custom");
+  assert.equal(
+    url.searchParams.get("logon"),
+    "/sap/bc/bsp/sap/z2ui5_xl/auth.html",
+  );
   assert.equal(url.searchParams.get("plant"), "1000");
   assert.equal(url.searchParams.get("note"), "a&b <c>");
   assert.match(xml, /DisplayName DefaultValue="Ein &quot;Name&quot;"/);
@@ -181,6 +187,9 @@ test("refuses what Office or the host page would refuse", () => {
     [["--host", HOST, "--path", "sap/x.html"], /no absolute path/],
     [["--host", HOST, "--path", "//evil.example/x.html"], /no absolute path/],
     [["--host", HOST, "--client", "1"], /no client/],
+    [["--host", HOST, "--logon", "https://idp.example/"], /no absolute path/],
+    [["--host", HOST, "--logon", "/sap/bc/z2ui5"], /no page/],
+    [["--host", HOST, "--param", "logon=/x.html"], /are taken/],
     [["--host", HOST, "--id", "nope"], /no GUID/],
     [["--host", HOST, "--version", "1.0.0.0.0"], /not n.n.n.n/],
     [["--host", HOST, "--param", "app=X"], /are taken/],
