@@ -11,16 +11,22 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const STUB = fs.readFileSync(path.join(here, "office-stub.js"), "utf8");
-const PAGE = "/sap/bc/ui5_ui5/sap/z2ui5_xl/index.html";
+const BSP = "/sap/bc/ui5_ui5/sap/z2ui5_xl";
+const PAGE = `${BSP}/index.html`;
+// the BSP's second ICF node - in the logon tests the one behind the logon
+const BSP_LOGON = "/sap/bc/bsp/sap/z2ui5_xl";
 const OFFICE_JS =
   /officeapis\.public\.onecdn\.static\.microsoft\/1\/office\.js/;
 
-// host: what Office.onReady( ) reports - "Excel", or null (a browser tab)
+// host: what Office.onReady( ) reports - "Excel", or null (a browser tab).
+// everywhere: the stub for every page of the browser context - the dialog
+// of a logon needs it as well.
 async function open(
   page,
-  { host = "Excel", query = "?app=Z2UI5_CL_XL_DEMO" } = {},
+  { host = "Excel", query = "?app=Z2UI5_CL_XL_DEMO", everywhere = false } = {},
 ) {
   const problems = [];
+  const scope = everywhere ? page.context() : page;
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
     const text = m.text();
@@ -31,10 +37,10 @@ async function open(
       problems.push(`csp: ${text}`);
     }
   });
-  await page.addInitScript((h) => {
+  await scope.addInitScript((h) => {
     window.__stubHost = h;
   }, host);
-  await page.route(OFFICE_JS, (route) =>
+  await scope.route(OFFICE_JS, (route) =>
     route.fulfill({ contentType: "text/javascript", body: STUB }),
   );
   await page.goto(PAGE + query);
@@ -188,4 +194,80 @@ test("a bad app parameter starts nothing and says why", async ({ page }) => {
     "is no ABAP class name",
   );
   await expect(page.locator(".sapMPage")).toHaveCount(0);
+});
+
+// --- the logon ---------------------------------------------------------------
+// The cookie z2ui5-logon=1 makes the test server a system that asks for a
+// logon (server.mjs): the abap2UI5 service and the BSP's second node answer
+// only with a session, the host page itself is served without one - Excel
+// on the web with an anonymous host page.
+async function askForLogon(page, baseURL) {
+  await page
+    .context()
+    .addCookies([{ name: "z2ui5-logon", value: "1", url: baseURL }]);
+}
+
+test("no session: Sign in opens the logon page in a dialog of Office, then the app starts", async ({
+  page,
+  baseURL,
+}) => {
+  await askForLogon(page, baseURL);
+  const logon = `${BSP_LOGON}/auth.html`;
+  const problems = await open(page, {
+    everywhere: true,
+    query: `?app=Z2UI5_CL_XL_DEMO&sap-client=100&logon=${encodeURIComponent(logon)}`,
+  });
+  const message = page.locator("#z2ui5xl-message");
+  await expect(message).toContainText("You are not signed in");
+  await expect(page.locator("#z2ui5xl-message-close")).toBeHidden();
+  // nothing of the app before the logon
+  await expect(page.locator(".sapMPage")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("000000000000001001")).toBeVisible();
+  await expect(message).toBeHidden();
+  const excel = await page.evaluate(() => ({
+    dialogUrl: window.__excel.dialogUrl,
+    dialogClosed: window.__excel.dialogClosed,
+  }));
+  expect(excel.dialogUrl).toBe(
+    `${baseURL}${logon}?sap-client=100&endpoint=%2Fsap%2Fbc%2Fz2ui5`,
+  );
+  // the task pane closed the dialog when the logon page reported
+  expect(excel.dialogClosed).toBe(true);
+  // the workbook is there after the logon as before
+  await expect(page.locator('[id$="--followSwitch"]')).not.toHaveClass(
+    /sapMSwtDisabled/,
+  );
+  expect(problems).toEqual([]);
+});
+
+test("no session, the logon page without a logon: it offers the SAP page, the app starts when the window is gone", async ({
+  page,
+  baseURL,
+}) => {
+  await askForLogon(page, baseURL);
+  // a browser tab: no dialog of Office, a window of the browser
+  const problems = await open(page, { everywhere: true, host: null });
+  await expect(page.locator("#z2ui5xl-message")).toContainText(
+    "You are not signed in",
+  );
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("button", { name: "Sign in" }).click(),
+  ]);
+  // auth.html next to the host page - the default, not behind the logon
+  expect(new URL(popup.url()).pathname).toBe(`${BSP}/auth.html`);
+  await expect(popup.locator("#z2ui5xl-auth-status")).toContainText(
+    "not behind the logon of the SAP system",
+  );
+  await popup.getByRole("link", { name: "Open the SAP logon" }).click();
+  await popup.waitForURL(/\/sap\/bc\/z2ui5/);
+  await popup.close();
+
+  await expect(page.getByText("000000000000001001")).toBeVisible();
+  await expect(page.locator("#z2ui5xl-message")).toContainText(
+    "Not running in Excel",
+  );
+  expect(problems).toEqual([]);
 });

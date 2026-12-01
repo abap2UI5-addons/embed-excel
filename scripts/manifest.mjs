@@ -15,6 +15,9 @@
 //   --app <class>          the abap2UI5 app the task pane starts
 //                          (default Z2UI5_CL_XL_DEMO)
 //   --endpoint <path>      the abap2UI5 service, when not /sap/bc/z2ui5
+//   --logon <path>         the logon page on the system, when it is not
+//                          auth.html next to the host page - the copy of it
+//                          behind the SAP logon (README, "Excel on the web")
 //   --client <nnn>         sap-client for the host page
 //   --language <xx>        sap-language for the host page
 //   --theme <theme>        sap-ui-theme for the host page (sap_fiori_3 on a
@@ -72,6 +75,7 @@ const KNOWN = new Set([
   "path",
   "app",
   "endpoint",
+  "logon",
   "client",
   "language",
   "theme",
@@ -197,6 +201,12 @@ export function buildManifest(opts) {
   query.set("app", app);
   if (opts.endpoint)
     query.set("endpoint", absolutePath(opts.endpoint, "--endpoint"));
+  if (opts.logon) {
+    const logon = absolutePath(opts.logon, "--logon");
+    if (!logon.endsWith(".html"))
+      throw new Error(`--logon '${logon}' is no page (.html)`);
+    query.set("logon", logon);
+  }
   if (opts.client) {
     if (!/^\d{3}$/.test(opts.client))
       throw new Error(`--client '${opts.client}' is no client`);
@@ -218,10 +228,10 @@ export function buildManifest(opts) {
     const name = eq > 0 ? p.slice(0, eq) : "";
     if (
       !/^[A-Za-z][A-Za-z0-9_]*$/.test(name) ||
-      /^(app|endpoint|office_host|office_platform)$/i.test(name)
+      /^(app|endpoint|logon|office_host|office_platform)$/i.test(name)
     ) {
       throw new Error(
-        `--param '${p}' is no name=value (app, endpoint, office_host and office_platform are taken)`,
+        `--param '${p}' is no name=value (app, endpoint, logon, office_host and office_platform are taken)`,
       );
     }
     query.append(name, p.slice(eq + 1));

@@ -1,10 +1,16 @@
 // A stand-in for Office.js in the smoke test: the tests answer
 // https://officeapis.public.onecdn.static.microsoft/1/office.js with this
 // file. It models only what the host page and z2ui5.cc.ExcelBridge use -
-// Office.onReady( ), Office.HostType, Office.context.host and the parts of
+// Office.onReady( ), Office.HostType, Office.context.host, the dialog API
+// (Office.context.ui.displayDialogAsync / messageParent) and the parts of
 // Excel.run( ) that write a range, read the selection and subscribe to
 // selection changes - and records every call in window.__excel, where the
 // tests read it.
+//
+// displayDialogAsync( ) opens the URL in a real window, as Office does; the
+// page in it answers with messageParent( ), which reaches the handler of
+// DialogMessageReceived here. A window closed by hand fires
+// DialogEventReceived (12006).
 //
 // window.__stubHost (set by the test before the page loads) is what
 // Office.onReady( ) reports: "Excel" by default, null for "opened outside
@@ -185,7 +191,52 @@
   window.Office = {
     HostType: { Excel: "Excel", Word: "Word" },
     PlatformType: { PC: "PC", OfficeOnline: "OfficeOnline", Mac: "Mac" },
-    context: { host: host },
+    EventType: {
+      DialogMessageReceived: "dialogMessageReceived",
+      DialogEventReceived: "dialogEventReceived",
+    },
+    context: {
+      host: host,
+      ui: {
+        displayDialogAsync: function (url, options, callback) {
+          state.dialogUrl = url;
+          var opened = window.open(url, "_blank");
+          var handlers = {};
+          var open = true;
+          state.dialogMessage = function (message) {
+            var handler = handlers.dialogMessageReceived;
+            if (handler) handler({ message: message });
+          };
+          var timer = setInterval(function () {
+            if (!opened || !opened.closed) return;
+            clearInterval(timer);
+            if (open && handlers.dialogEventReceived) {
+              handlers.dialogEventReceived({ error: 12006 });
+            }
+          }, 100);
+          callback({
+            status: "succeeded",
+            value: {
+              addEventHandler: function (type, handler) {
+                handlers[type] = handler;
+              },
+              close: function () {
+                open = false;
+                state.dialogClosed = true;
+                if (opened) opened.close();
+              },
+            },
+          });
+        },
+        messageParent: function (message) {
+          var parent = window.opener && window.opener.__excel;
+          if (!parent || !parent.dialogMessage) {
+            throw new Error("messageParent: not a dialog");
+          }
+          parent.dialogMessage(message);
+        },
+      },
+    },
     onReady: function (cb) {
       var info = { host: host, platform: host ? "PC" : null };
       if (cb) cb(info);

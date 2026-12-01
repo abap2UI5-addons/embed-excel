@@ -44,6 +44,7 @@ const ui5 = arg("ui5") || "1.136";
 const csp = process.argv.includes("--csp");
 
 export const BSP_PATH = "/sap/bc/ui5_ui5/sap/z2ui5_xl";
+export const BSP_LOGON_PATH = "/sap/bc/bsp/sap/z2ui5_xl";
 export const ENDPOINT = "/sap/bc/z2ui5";
 
 // The policy of README "Content-Security-Policy", for a test origin: the
@@ -203,6 +204,39 @@ function serveBsp(req, res) {
   return res.type(MIME[path.extname(name)] || "text/plain").send(page);
 }
 
+// --- a logon, when the test asks for one ------------------------------------
+// A request with the cookie z2ui5-logon=1 is one of a system that asks for
+// a logon. Without a session (the cookie z2ui5-session=1) the abap2UI5
+// service answers a HEAD or POST with 401 and a GET with a redirect to
+// /idp, and so does every page under /sap/bc/bsp/sap/z2ui5_xl/ - the BSP's
+// second ICF node, in the logon tests the one behind the logon. /idp signs
+// in at once (the single sign-on of an identity provider) and sends the
+// browser back. Without z2ui5-logon=1 nothing asks for a logon.
+function cookies(req) {
+  const jar = new Map();
+  for (const part of String(req.headers.cookie || "").split(";")) {
+    const eq = part.indexOf("=");
+    if (eq > 0) jar.set(part.slice(0, eq).trim(), part.slice(eq + 1).trim());
+  }
+  return jar;
+}
+
+function logon(req, res, next) {
+  const jar = cookies(req);
+  if (jar.get("z2ui5-logon") !== "1" || jar.get("z2ui5-session") === "1") {
+    return next();
+  }
+  if (req.method !== "GET") return res.status(401).end();
+  return res.redirect(`/idp?back=${encodeURIComponent(req.originalUrl)}`);
+}
+
+function idp(req, res) {
+  const back = String(req.query.back || "/");
+  if (!/^\/(?!\/)/.test(back)) return res.status(400).send("bad request");
+  res.set("Set-Cookie", "z2ui5-session=1; Path=/; HttpOnly");
+  return res.redirect(back);
+}
+
 // --- the backend ------------------------------------------------------------
 const apps = path.join(ROOT, "test", "e2e", ".build", "apps", "index.mjs");
 if (!fs.existsSync(apps)) {
@@ -215,7 +249,9 @@ await initialize();
 await import(pathToFileURL(apps).href);
 
 const app = express();
-app.use(ENDPOINT, await createApp());
+app.get("/idp", idp);
+app.use(ENDPOINT, logon, await createApp());
+app.use(BSP_LOGON_PATH, logon, serveBsp);
 app.use(`${BSP_PATH}/resources`, serveUi5);
 app.use(BSP_PATH, serveBsp);
 app.get("/", (_req, res) => res.redirect(`${BSP_PATH}/index.html`));
