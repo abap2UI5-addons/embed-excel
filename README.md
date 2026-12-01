@@ -18,7 +18,7 @@ with abapGit, a demo app, the manifest generator and the tests.
 
 > **Status: proof of concept.** CI proves the host page, the embedded app and
 > the bridge against a stand-in for Office.js. Nobody has run it in a real
-> Excel yet - see [What is tested](#what-is-tested).
+> Excel yet - see [What is tested](#what-is-tested) and [Next](#next).
 
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
@@ -31,6 +31,7 @@ with abapGit, a demo app, the manifest generator and the tests.
 - [Usage](#usage)
 - [Limitations](#limitations)
 - [What is tested](#what-is-tested)
+- [Next](#next)
 - [Development](#development)
 - [Contributing](#contributing)
 
@@ -479,6 +480,38 @@ the approuter example; the icons through Office's cache; central deployment.
 The smoke test runs on `@abap2ui5/node-runtime`, whose frontend bundle
 brings `z2ui5.cc.ExcelBridge` (1.147.0 and later); the test fails when UI5
 has to ask for the control as a file of its own.
+
+## Next
+
+The open points, in the order they should be taken:
+
+1. **Run it in a real Excel.** Nothing below is worth building before the
+   list under [What is tested](#what-is-tested), "Not verified", is worked
+   through with a Microsoft 365 tenant and an SAP system reachable over
+   https: the add-in installs from the manifest, the task pane loads in
+   Excel on Windows, on the Mac and on the web, the bridge writes and reads
+   a real workbook, the logon dialog opens and its session reaches the
+   iframe. It settles the `frame-ancestors` list, the Content-Security-Policy
+   and the ICM rule of this README, what an ICF node answers the session
+   check, and whether the BSP's second node serves the logon page.
+2. **The logon dialog again when the session ends while the app runs.**
+   Today the abap2UI5 frontend reports "Session expired" and the user opens
+   the task pane again. The host page needs to hear of it - a hook in the
+   abap2UI5 frontend or in the embed control.
+3. **Single sign-on with the Microsoft 365 user** instead of a logon in the
+   dialog: a token from Office and an SAP system that accepts it. It depends
+   on the landscape (token exchange, or a proxy in front), so it will be a
+   documented reference setup rather than code that fits every system - and
+   the abap2UI5 frontend cannot send a token with its requests yet.
+4. **One source for what embed-excel and embed-teams share.** `logon.js` and
+   its test are the same bytes in both, kept in step by hand; the BSP
+   build and the test server are copies as well. A shared package would end
+   that.
+5. **The unified manifest as a second output** of `npm run manifest`, next
+   to the XML one - one package for Excel, Teams and Outlook where
+   Microsoft 365 is current everywhere ([The manifest](#the-manifest)).
+6. **A first release**: a tag, a version in `changelog.txt`, and the
+   "proof of concept" status gone - after point 1.
 
 ## Development
 

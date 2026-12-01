@@ -12,6 +12,7 @@ Legend
 
 unreleased
 ----------
++ README "Next": the open points in order - a run in a real Excel first, then the logon when a session ends, single sign-on, shared code with embed-teams, the unified manifest as a second output, a first release
 + Logon in a dialog of Office, for Excel on the web: before the app starts, the host page asks the abap2UI5 service for a session; without one it shows Sign in and opens the new logon page auth.html with Office.context.ui.displayDialogAsync - a top-level window, where a SAML logon works - and starts the app once the session is there. npm run manifest --logon names the copy of auth.html behind the SAP logon (the BSP's second node /sap/bc/bsp/sap/z2ui5_xl); without it the logon page offers the abap2UI5 service as the logon. Where the browser keeps the session's cookies from the iframe, the page asks for them with the Storage Access API (Continue). The desktop, where the page comes after the SAP logon, is unchanged. README "Excel on the web" has the SICF settings; proven against the test server's logon, not against a real system
 * README: the unified manifest for Microsoft 365 is generally available for Excel add-ins since July 2026 - the add-in only manifest stays, for the perpetual versions of Office, and the reason given says so now
 * Demo app: Take selection of one row said "1 rows taken from ..." - it says "1 row" now
