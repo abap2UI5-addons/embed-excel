@@ -52,7 +52,7 @@ Three things are **not** here and must not be copied in:
 | `abaplint.jsonc`, `.github/abaplint/` | ABAP Standard (v750), ABAP Cloud, 7.02 |
 | `abap2ui5lint.jsonc` | The abap2UI5 linter over `src/01` |
 | `.github/scripts/rename.mjs` | The namespace rename (`npm run rename`) - the same file in every addon, never edited here (see "Namespace rename") |
-| `.github/workflows/` | `ci.yaml`, `ci-702.yaml`, `bump-deps.yaml`, `deploy-pages.yaml`, `build-rename.yaml` (callers of the shared CI template), `check-addin.yaml`, `test-e2e.yaml` (see "Gates") |
+| `.github/workflows/` | `ci.yaml`, `ci-702.yaml`, `bump-deps.yaml`, `build-rename.yaml` (callers of the shared CI template), `check-addin.yaml`, `test-e2e.yaml` (see "Gates") |
 
 ## Rules for the host page (`webapp/`)
 
