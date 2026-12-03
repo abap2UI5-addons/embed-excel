@@ -165,7 +165,7 @@ npm run e2e:build && npm run e2e
 
 | Workflow (`name:`) | Does |
 |---|---|
-| `ci.yaml` (`ci`) | the ABAP part, from the shared CI template of abap2UI5-addons ([rap-ext](https://github.com/abap2UI5-addons/rap-ext/blob/main/.github/ci/README.md), pinned by commit, moved by `bump-deps`): abaplint Standard and Cloud, `npm run check:702` (a scratch copy downported and linted, `.github/scripts/check-702.sh`), the abap2UI5 linter (render off), the namespace rename (`npm run rename`) - jobs `check / abaplint (./abaplint.jsonc)`, `check / abaplint (.github/abaplint/abap_cloud.jsonc)`, `check / npm run check:702`, `check / abap2ui5lint`, `check / rename` |
+| `ci.yaml` (`ci`) | the ABAP part, from the shared CI template of abap2UI5-addons ([rap-runtime](https://github.com/abap2UI5-addons/rap-runtime/blob/main/.github/ci/README.md), pinned by commit, moved by `bump-deps`): abaplint Standard and Cloud, `npm run check:702` (a scratch copy downported and linted, `.github/scripts/check-702.sh`), the abap2UI5 linter (render off), the namespace rename (`npm run rename`) - jobs `check / abaplint (./abaplint.jsonc)`, `check / abaplint (.github/abaplint/abap_cloud.jsonc)`, `check / npm run check:702`, `check / abap2ui5lint`, `check / rename` |
 | `build-rename.yaml` (`build-rename`) | template, manual: `rename.mjs --name <name>` and a push of the result to the branch `rename_<name>` - never commit to such a branch by hand |
 | `check-addin.yaml` (`check-addin`) | ESLint, Prettier, `npm test`, `bsp:check`; a generated manifest through Microsoft's validation service |
 | `ci-702.yaml` (`ci-702`) | template: on every push to `main` `npm run auto_downport` writes the downported `702` branch, then the same run lints it - never commit to `702` by hand |
