@@ -43,7 +43,7 @@ if (installed !== transpiler) {
 
 // the commit of abap2UI5-addons/custom-controls whose ExcelBridge the smoke
 // test runs - move it with the addon, like the runtime pin
-const CUSTOM_CONTROLS_COMMIT = "43f67e144b17b79aabdd5b6941592ef69e4c53d8";
+const CUSTOM_CONTROLS_COMMIT = "ed51c14c4fd084103bffea5d96a6f9907402cdf9";
 const CUSTOM_CONTROLS_URL =
   "https://github.com/abap2UI5-addons/custom-controls";
 
