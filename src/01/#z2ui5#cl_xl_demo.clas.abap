@@ -1,7 +1,7 @@
-CLASS z2ui5_cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS /z2ui5/cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_app.
+    INTERFACES /z2ui5/if_app.
 
     TYPES:
       BEGIN OF ty_s_material,
@@ -44,7 +44,7 @@ CLASS z2ui5_cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA status_visible    TYPE abap_bool.
 
   PROTECTED SECTION.
-    DATA client  TYPE REF TO z2ui5_if_client.
+    DATA client  TYPE REF TO /z2ui5/if_client.
     DATA exports TYPE i.
 
     METHODS view_display.
@@ -59,9 +59,9 @@ CLASS z2ui5_cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
 ENDCLASS.
 
 
-CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
+CLASS /z2ui5/cl_xl_demo IMPLEMENTATION.
 
-  METHOD z2ui5_if_app~main.
+  METHOD /z2ui5/if_app~main.
 
     " The demo of abap2UI5-addons/embed-excel: an abap2UI5 app in the task pane of
     " an Excel add-in, talking to the workbook through the frontend's custom
@@ -86,7 +86,7 @@ CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA(view) = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
