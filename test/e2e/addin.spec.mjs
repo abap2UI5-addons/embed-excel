@@ -49,15 +49,20 @@ async function open(
 }
 
 // z2ui5_cci.cc.ExcelBridge is the community control of abap2UI5-addons/
-// custom-controls, which the test server serves where a system without the
-// addon's classes has it (server.mjs, CCI_PATH) - not the former
+// custom-controls, which the test server serves in place of the addon's
+// classes (server.mjs, ?z2ui5-bundle=cci, or CCI_PATH for a frontend before
+// 1.152.0) - not the former
 // z2ui5.cc.ExcelBridge of the abap2UI5 frontend, which the view no longer
 // names.
 function watchBridge(page) {
   const seen = { community: false, framework: false };
   page.on("request", (r) => {
     const url = r.url();
-    if (url.endsWith("/z2ui5_cci/cc/ExcelBridge.js")) seen.community = true;
+    if (
+      url.endsWith("/z2ui5_cci/cc/ExcelBridge.js") ||
+      /[?&]z2ui5-bundle=cci&z2ui5-name=ExcelBridge(&|$)/.test(url)
+    )
+      seen.community = true;
     if (url.endsWith("/z2ui5/cc/ExcelBridge.js")) seen.framework = true;
   });
   return seen;
