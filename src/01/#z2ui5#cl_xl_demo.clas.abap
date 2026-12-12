@@ -1,7 +1,7 @@
-CLASS z2ui5_cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS /z2ui5/cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_app.
+    INTERFACES /z2ui5/if_app.
 
     TYPES:
       BEGIN OF ty_s_material,
@@ -44,7 +44,7 @@ CLASS z2ui5_cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA status_visible    TYPE abap_bool.
 
   PROTECTED SECTION.
-    DATA client  TYPE REF TO z2ui5_if_client.
+    DATA client  TYPE REF TO /z2ui5/if_client.
     DATA exports TYPE i.
 
     METHODS view_display.
@@ -59,9 +59,9 @@ CLASS z2ui5_cl_xl_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
 ENDCLASS.
 
 
-CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
+CLASS /z2ui5/cl_xl_demo IMPLEMENTATION.
 
-  METHOD z2ui5_if_app~main.
+  METHOD /z2ui5/if_app~main.
 
     " The demo of abap2UI5-addons/embed-excel: an abap2UI5 app in the task pane of
     " an Excel add-in, talking to the workbook through the frontend's custom
@@ -86,12 +86,12 @@ CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA view TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA page TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA temp1 TYPE string_table.
     DATA temp3 TYPE string_table.
     DATA temp2 TYPE string_table.
-    view = z2ui5_cl_ui5_view_builder=>factory(
+    view = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
@@ -308,9 +308,9 @@ CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD model_init.
-    DATA temp6 TYPE z2ui5_cl_xl_demo=>ty_t_column.
+    DATA temp6 TYPE /z2ui5/cl_xl_demo=>ty_t_column.
     DATA temp7 LIKE LINE OF temp6.
-    DATA temp8 TYPE z2ui5_cl_xl_demo=>ty_t_material.
+    DATA temp8 TYPE /z2ui5/cl_xl_demo=>ty_t_material.
     DATA temp9 LIKE LINE OF temp8.
 
     sheet_name = `Materials 1`.
