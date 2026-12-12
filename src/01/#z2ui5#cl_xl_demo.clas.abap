@@ -64,8 +64,10 @@ CLASS /z2ui5/cl_xl_demo IMPLEMENTATION.
   METHOD /z2ui5/if_app~main.
 
     " The demo of abap2UI5-addons/embed-excel: an abap2UI5 app in the task pane of
-    " an Excel add-in, talking to the workbook through the frontend's custom
-    " control z2ui5.cc.ExcelBridge (abap2UI5 #2847). The control reads its
+    " an Excel add-in, talking to the workbook through the community control
+    " z2ui5_cci.cc.ExcelBridge of abap2UI5-addons/custom-controls, which has to
+    " be installed (until 2026-12 z2ui5.cc.ExcelBridge of the abap2UI5
+    " frontend; same attributes and events). The control reads its
     " bindings and does what the app asks for as a frontend action on its id:
     " write - the materials into a new sheet, as an Excel table - and read -
     " the user's selection into SELECTION. Both run without a roundtrip; the
@@ -93,11 +95,11 @@ CLASS /z2ui5/cl_xl_demo IMPLEMENTATION.
     DATA temp2 TYPE string_table.
     view = /z2ui5/cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
-            )->a( n = `xmlns`        v = `sap.m`
-            )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
-            )->a( n = `xmlns:z2ui5`  v = `z2ui5.cc`
-            )->a( n = `displayBlock` v = `true`
-            )->a( n = `height`       v = `100%` ).
+            )->a( n = `xmlns`           v = `sap.m`
+            )->a( n = `xmlns:mvc`       v = `sap.ui.core.mvc`
+            )->a( n = `xmlns:z2ui5_cci` v = `z2ui5_cci.cc`
+            )->a( n = `displayBlock`    v = `true`
+            )->a( n = `height`          v = `100%` ).
 
     page = view->ele( `Page`
         )->a( n = `title` v = `Materials` ).
@@ -105,7 +107,7 @@ CLASS /z2ui5/cl_xl_demo IMPLEMENTATION.
     CLEAR temp1.
     INSERT `${$parameters>/message}` INTO TABLE temp1.
     INSERT `${$parameters>/code}` INTO TABLE temp1.
-    page->tag( n = `ExcelBridge` ns = `z2ui5`
+    page->tag( n = `ExcelBridge` ns = `z2ui5_cci`
         )->a( n = `id`                v = `excel`
         )->a( n = `rows`              v = client->_bind( materials )
         )->a( n = `columns`           v = client->_bind( columns )
