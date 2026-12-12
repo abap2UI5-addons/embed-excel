@@ -1,6 +1,6 @@
 // A stand-in for Office.js in the smoke test: the tests answer
 // https://officeapis.public.onecdn.static.microsoft/1/office.js with this
-// file. It models only what the host page and z2ui5.cc.ExcelBridge use -
+// file. It models only what the host page and z2ui5_cci.cc.ExcelBridge use -
 // Office.onReady( ), Office.HostType, Office.context.host, the dialog API
 // (Office.context.ui.displayDialogAsync / messageParent) and the parts of
 // Excel.run( ) that write a range, read the selection and subscribe to

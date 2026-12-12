@@ -2,7 +2,7 @@
   "name": "abap2ui5-embed-excel",
   "private": true,
   "version": "0.1.0",
-  "description": "abap2UI5 apps in Microsoft Excel: an Office add-in (task pane) that runs the real abap2UI5 UI5 frontend next to the workbook, with z2ui5.cc.ExcelBridge for reading and writing cells.",
+  "description": "abap2UI5 apps in Microsoft Excel: an Office add-in (task pane) that runs the real abap2UI5 UI5 frontend next to the workbook, with z2ui5_cci.cc.ExcelBridge (abap2UI5-addons/custom-controls) for reading and writing cells.",
   "license": "MIT",
   "repository": {
     "type": "git",

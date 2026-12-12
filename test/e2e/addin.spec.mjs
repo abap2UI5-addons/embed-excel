@@ -1,7 +1,8 @@
 // The smoke test of the add-in's host page: the BSP of src/02 as delivered,
 // Office.js replaced by test/e2e/office-stub.js, the demo app of src/01 on
 // abap2UI5 in Node. It proves that the page boots, the embedded abap2UI5 app
-// renders in it, and z2ui5.cc.ExcelBridge drives the (stubbed) Excel API -
+// renders in it, and z2ui5_cci.cc.ExcelBridge (abap2UI5-addons/
+// custom-controls) drives the (stubbed) Excel API -
 // not that a real Excel accepts the add-in: that takes Excel and a
 // Microsoft 365 tenant (README, "What is tested").
 import { test, expect } from "@playwright/test";
@@ -47,14 +48,22 @@ async function open(
   return problems;
 }
 
-// z2ui5.cc.ExcelBridge comes with the frontend bundle of the runtime
-// (abap2UI5 1.147.0 and later). UI5 asks for resources/z2ui5/cc/ExcelBridge.js
-// as a file only when the bundle does not define it - the run fails then.
+// z2ui5_cci.cc.ExcelBridge is the community control of abap2UI5-addons/
+// custom-controls, which the test server serves in place of the addon's
+// classes (server.mjs, ?z2ui5-bundle=cci, or CCI_PATH for a frontend before
+// 1.152.0) - not the former
+// z2ui5.cc.ExcelBridge of the abap2UI5 frontend, which the view no longer
+// names.
 function watchBridge(page) {
-  const seen = { requested: false };
+  const seen = { community: false, framework: false };
   page.on("request", (r) => {
-    if (r.url().endsWith("/resources/z2ui5/cc/ExcelBridge.js"))
-      seen.requested = true;
+    const url = r.url();
+    if (
+      url.endsWith("/z2ui5_cci/cc/ExcelBridge.js") ||
+      /[?&]z2ui5-bundle=cci&z2ui5-name=ExcelBridge(&|$)/.test(url)
+    )
+      seen.community = true;
+    if (url.endsWith("/z2ui5/cc/ExcelBridge.js")) seen.framework = true;
   });
   return seen;
 }
@@ -70,7 +79,8 @@ test("boots in Excel and renders the embedded app", async ({ page }) => {
   await expect(page.locator('[id$="--followSwitch"]')).not.toHaveClass(
     /sapMSwtDisabled/,
   );
-  expect(bridge.requested).toBe(false);
+  expect(bridge.community).toBe(true);
+  expect(bridge.framework).toBe(false);
   await expect(page.getByText("Gearbox GX-400")).toBeVisible();
   await expect(page.locator("#z2ui5xl-message")).toBeHidden();
   // office_init.js put back what Office.js took away

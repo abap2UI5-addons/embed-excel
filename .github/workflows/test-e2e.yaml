@@ -4,7 +4,8 @@ name: test-e2e
 # as delivered, Office.js replaced by a stub, the demo app on abap2UI5 in
 # Node (@abap2ui5/node-runtime), UI5 from npm - on UI5 1.136 and on the 1.71
 # floor. It proves that the page boots, the embedded app renders and
-# z2ui5.cc.ExcelBridge calls the (stubbed) Excel API; not that a real Excel
+# z2ui5_cci.cc.ExcelBridge (abap2UI5-addons/custom-controls, fetched by
+# npm run e2e:build) calls the (stubbed) Excel API; not that a real Excel
 # takes the add-in (README, "What is tested").
 
 on:

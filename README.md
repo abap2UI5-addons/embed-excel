@@ -6,8 +6,10 @@
 **abap2UI5 apps in Microsoft Excel**: an Office add-in that shows an
 [abap2UI5](https://github.com/abap2UI5/abap2UI5) app in Excel's task pane -
 the real abap2UI5 UI5 frontend, served by your SAP system - and lets the app
-read and write the workbook through the frontend's custom control
-`z2ui5.cc.ExcelBridge`. The app stays an ABAP class; the add-in is a
+read and write the workbook through the custom control
+`z2ui5_cci.cc.ExcelBridge` of
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls). The
+app stays an ABAP class; the add-in is a
 manifest, one small host page and nothing else.
 
 This is a **source repository** (abap2UI5 CONVENTIONS §1): you edit here, CI
@@ -49,7 +51,7 @@ Excel ── task pane (WebView2 / WKWebView / an iframe of Excel on the web)
                 │  GET  /sap/bc/z2ui5?z2ui5-bundle   the abap2UI5 frontend
                 │  POST /sap/bc/z2ui5                the roundtrips
                 ▼
-              the abap2UI5 app ── z2ui5.cc.ExcelBridge ── window.Excel (Office.js)
+              the abap2UI5 app ── z2ui5_cci.cc.ExcelBridge ── window.Excel (Office.js)
 ```
 
 Office.js only works in the **top document** of the task pane, and
@@ -58,7 +60,11 @@ itself be framed (`frameOptions` trusted). So the add-in brings its own page:
 it loads Office.js, boots UI5 with `frameOptions` allow, and embeds the
 abap2UI5 component with the [embed control](https://github.com/abap2UI5-addons/embed-ui5-control)
 in **embedded mode** (the app leaves the URL alone). The frontend then runs in
-the same window as Office.js, and `z2ui5.cc.ExcelBridge` finds `window.Excel`.
+the same window as Office.js, and `z2ui5_cci.cc.ExcelBridge` finds
+`window.Excel`. The control is one of the community controls of
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls): the
+same abap2UI5 service serves it (`?z2ui5-bundle=cci`), out of that addon's
+classes.
 
 **The host page and the abap2UI5 service share one origin.** abap2UI5
 refuses a POST from another origin (its CSRF check), and the embed control
@@ -68,10 +74,17 @@ reverse proxy that puts both under one host ([Without a BSP](#without-a-bsp)).
 
 ## Requirements
 
-- **abap2UI5 1.147.0 or later** - the first release with the control
-  `z2ui5.cc.ExcelBridge` (abap2UI5 pull request #2847). With an older
-  abap2UI5 the demo app's view does not load (`z2ui5/cc/ExcelBridge` is
-  missing). The embed control alone would need 1.145.0 (`?z2ui5-bundle`).
+- **abap2UI5** in a release that serves the community controls
+  (`?z2ui5-bundle=cci`, see the requirements of custom-controls); the embed
+  control alone would need 1.145.0 (`?z2ui5-bundle`).
+- **[custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+  from 2026-12-12 on** - it brings the control `z2ui5_cci.cc.ExcelBridge`.
+  Install it before the demo app is used: without it the demo's view does
+  not load (`z2ui5_cci/cc/ExcelBridge` is missing). Until 2026-12 the control
+  was `z2ui5.cc.ExcelBridge` of the abap2UI5 frontend (1.147.0 and later),
+  which abap2UI5 keeps for a while for existing apps; an app of your own
+  changes its namespace to `z2ui5_cci.cc` - attributes and events are the
+  same.
 - **UI5 1.71 or later** on the system (the floor of abap2UI5 and of the embed
   control). The host page asks for the theme `sap_horizon` (UI5 1.102+);
   below that, write the manifest with `--theme sap_fiori_3`.
@@ -88,7 +101,10 @@ reverse proxy that puts both under one host ([Without a BSP](#without-a-bsp)).
 
 ## Installation
 
-1. **Pull this repository with abapGit** into a package of its own (for
+1. **Pull [custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+   with abapGit**, if the system does not have it yet in a version with
+   `z2ui5_cl_cci_excel_bridge` - the demo needs its control.
+2. **Pull this repository with abapGit** into a package of its own (for
    example `$Z2UI5_XL`, or a transportable `Z2UI5_XL`), on the system that
    runs abap2UI5 - branch `main`, or on NetWeaver 7.02 - 7.40 the branch
    `702`, downported automatically from `main` on every push. It brings
@@ -97,16 +113,16 @@ reverse proxy that puts both under one host ([Without a BSP](#without-a-bsp)).
      embed control
      (`src/02`, generated - see [Development](#development)),
    - the ICF nodes `/sap/bc/ui5_ui5/sap/z2ui5_xl` and `/sap/bc/bsp/sap/z2ui5_xl`.
-2. **SICF**: check that `/sap/bc/ui5_ui5/sap/z2ui5_xl` is active, with the
+3. **SICF**: check that `/sap/bc/ui5_ui5/sap/z2ui5_xl` is active, with the
    same logon settings as abap2UI5's `/sap/bc/z2ui5`.
-3. **Try it in a browser** first:
+4. **Try it in a browser** first:
    `https://<sap-host>/sap/bc/ui5_ui5/sap/z2ui5_xl/index.html?app=Z2UI5_CL_XL_DEMO`
    shows the demo with a line "Not running in Excel". The page is the
    add-in's page - it works outside Office as a plain embedding, and the
    Excel buttons then report "Excel not available".
-4. **Write the manifest** ([below](#the-manifest)) and
+5. **Write the manifest** ([below](#the-manifest)) and
    [deploy it](#deploy-to-users).
-5. For Excel on the web, set the [framing and cookie headers](#excel-on-the-web).
+6. For Excel on the web, set the [framing and cookie headers](#excel-on-the-web).
 
 **Logon.** The task pane opens the page like a browser tab: whatever logon
 the ICF node asks for happens in the task pane - on the desktop that is a
@@ -118,8 +134,8 @@ carries the client: a manifest written with `--client` hands `sap-client` to
 the host page, and the roundtrips follow it.
 
 **ABAP Cloud** (SAP BTP, ABAP environment; S/4HANA Cloud public edition) has
-no BSP applications: pull only `src/01` there and serve the host page
-[without a BSP](#without-a-bsp).
+no BSP applications: pull only `src/01` there (and custom-controls, which
+runs on ABAP Cloud) and serve the host page [without a BSP](#without-a-bsp).
 
 **A renamed abap2UI5.** To run a second copy next to the original in the same
 system, rename it the way abap2UI5 itself is renamed: run the workflow
@@ -357,21 +373,21 @@ Documented, not tested by CI.
 ## Usage
 
 Any abap2UI5 app runs in the task pane - start it with `--app`. To talk to
-the workbook, put `z2ui5.cc.ExcelBridge` into the view (it renders nothing)
+the workbook, put `z2ui5_cci.cc.ExcelBridge` into the view (it renders nothing)
 and call its methods as frontend actions. From the demo
 (`src/01/z2ui5_cl_xl_demo.clas.abap`):
 
 ```abap
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
     )->ele( n = `View` ns = `mvc`
-        )->a( n = `xmlns`       v = `sap.m`
-        )->a( n = `xmlns:mvc`   v = `sap.ui.core.mvc`
-        )->a( n = `xmlns:z2ui5` v = `z2ui5.cc` ).
+        )->a( n = `xmlns`           v = `sap.m`
+        )->a( n = `xmlns:mvc`       v = `sap.ui.core.mvc`
+        )->a( n = `xmlns:z2ui5_cci` v = `z2ui5_cci.cc` ).
 
 DATA(page) = view->ele( `Page`
     )->a( n = `title` v = `Materials` ).
 
-page->tag( n = `ExcelBridge` ns = `z2ui5`
+page->tag( n = `ExcelBridge` ns = `z2ui5_cci`
     )->a( n = `id`               v = `excel`
     )->a( n = `rows`             v = client->_bind( materials )
     )->a( n = `columns`          v = client->_bind( columns )
@@ -421,7 +437,8 @@ Values keep their types: strings are written as text (number format `@`, so
 leading zeros stay and `=...` never becomes a formula), numbers as numbers,
 ISO dates (an ABAP `d`) as Excel dates; a read returns numbers as numbers and
 date cells as ISO dates. The control's own documentation is the header of
-`app/webapp/cc/ExcelBridge.js` in abap2UI5.
+`app/webapp/cc/ExcelBridge.js` in custom-controls; its builder class
+`z2ui5_cl_cci_excel_bridge` emits the same element with `render( )`.
 
 The host page also hands the app `office_host` (`Excel`, or empty outside
 Office) and `office_platform` (`PC`, `Mac`, `OfficeOnline`, ...) as startup
@@ -477,9 +494,11 @@ cookies reaching the iframe, the Storage Access API in Safari;
 `frame-ancestors` and cookies in Excel on the web; the ICM rewrite example;
 the approuter example; the icons through Office's cache; central deployment.
 
-The smoke test runs on `@abap2ui5/node-runtime`, whose frontend bundle
-brings `z2ui5.cc.ExcelBridge` (1.147.0 and later); the test fails when UI5
-has to ask for the control as a file of its own.
+The smoke test runs on `@abap2ui5/node-runtime`, with
+`z2ui5_cci.cc.ExcelBridge` from custom-controls at the commit
+`test/e2e/build-backend.mjs` pins, served where a system without the addon's
+classes looks for it (its former BSP `z2ui5_cci`); the test fails when the
+view asks for the former `z2ui5.cc.ExcelBridge` of the frontend.
 
 ## Next
 

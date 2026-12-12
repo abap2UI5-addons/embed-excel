@@ -3,7 +3,8 @@
 Single source of truth for agents working on **abap2UI5 for Excel**: an
 Office add-in (task pane) that runs abap2UI5 apps in Microsoft Excel with the
 real abap2UI5 UI5 frontend, and lets them read and write the workbook
-through the frontend's custom control `z2ui5.cc.ExcelBridge`. `CLAUDE.md`
+through the community control `z2ui5_cci.cc.ExcelBridge` of
+abap2UI5-addons/custom-controls. `CLAUDE.md`
 next to this file is a pointer at it, nothing more. README.md is the
 documentation for admins and app developers; keep it in step with every
 change.
@@ -25,11 +26,18 @@ abapGit. It holds:
 
 Three things are **not** here and must not be copied in:
 
-- **The control.** `z2ui5.cc.ExcelBridge` is abap2UI5's
-  (`app/webapp/cc/ExcelBridge.js`, pull request #2847). A change to what it
-  does is a pull request there (released with abap2UI5 1.147.0); do not
-  work around it in the host page, and do not vendor a copy for the smoke
-  test - it runs on the bundle of `@abap2ui5/node-runtime`.
+- **The control.** `z2ui5_cci.cc.ExcelBridge` is abap2UI5-addons/
+  custom-controls' (`app/webapp/cc/ExcelBridge.js`, builder
+  `z2ui5_cl_cci_excel_bridge`); it moved there from the abap2UI5 frontend
+  (`z2ui5.cc.ExcelBridge`, pull request #2847, released with 1.147.0) on
+  2026-12-12, with the same attributes and events. A change to what it does
+  is a pull request there; do not work around it in the host page, and do
+  not commit a copy for the smoke test - `npm run e2e:build` fetches the
+  addon's control modules at the commit `test/e2e/build-backend.mjs` pins
+  (`CUSTOM_CONTROLS_COMMIT`; move it with the addon), and `server.mjs`
+  serves them where a system without the addon's classes looks for them.
+  The demo works only on a system with custom-controls installed - say so
+  wherever the installation is described.
 - **The abap2UI5 frontend.** The embed control loads it from the system
   (`<endpoint>?z2ui5-bundle`); nothing here pins or vendors it.
 - **The embed control's source.** `src/02` carries a copy of
@@ -47,7 +55,7 @@ Three things are **not** here and must not be copied in:
 | `scripts/build-bsp.mjs` | `webapp/` + the embed control -> `src/02` (`npm run bsp`, `bsp:check`), or -> `dist/` (`npm run dist`) |
 | `scripts/manifest.mjs` | The manifest generator (`npm run manifest -- --host ...`) |
 | `test/*.test.mjs` | Node tests: the manifest, the BSP format, the host page rules, `logon.js` (`npm test`) |
-| `test/e2e/` | The Playwright smoke test: `server.mjs` (one origin like the system: the BSP as delivered, `@abap2ui5/node-runtime` with the demo, UI5 from npm), `office-stub.js`, `addin.spec.mjs`, `build-backend.mjs` |
+| `test/e2e/` | The Playwright smoke test: `server.mjs` (one origin like the system: the BSP as delivered, `@abap2ui5/node-runtime` with the demo, UI5 from npm, the control modules of custom-controls), `office-stub.js`, `addin.spec.mjs`, `build-backend.mjs` |
 | `examples/approuter/` | Serving the host page without a BSP - documented, not tested |
 | `abaplint.jsonc`, `.github/abaplint/` | ABAP Standard (v750), ABAP Cloud, 7.02 |
 | `abap2ui5lint.jsonc` | The abap2UI5 linter over `src/01` |
@@ -135,9 +143,13 @@ holds most of them; keep it in step.
 - **No literal names a `z2ui5_` object.** The rename rewrites references,
   never a literal; `npm run rename` fails on one. Derive the name from a
   typed reference instead.
-- `z2ui5.cc.ExcelBridge` is mirrored in the released linter
-  (`lib/cc-controls.mjs` of abap2UI5/linter): its attributes and events are
-  checked like any control's - fix what it finds rather than waiving it.
+- The view declares the control's namespace itself
+  (`xmlns:z2ui5_cci` = `z2ui5_cci.cc`, the prefix of custom-controls'
+  `z2ui5_cl_cci=>c_ns`) and emits it with `tag( ns = 'z2ui5_cci' )`, so the
+  demo has no ABAP dependency on custom-controls - only one at run time.
+  The abap2UI5 linter knows the control's attributes only for the former
+  `z2ui5.cc.ExcelBridge` (`lib/cc-controls.mjs` of abap2UI5/linter);
+  whatever it finds, fix rather than waive.
 - An enum-typed property never gets an initial value from a binding
   (`MessageStrip type` = `""` terminates the app) - seed it in `model_init`.
 
@@ -189,7 +201,10 @@ Pins, named as CONVENTIONS §4 asks: `@abap2ui5/node-runtime` and
 the runtime's `package.json` names; `build-backend.mjs` refuses others);
 `@openui5/sap.m` 1.136 and `ui5-1.71-sap.m` (an npm alias of
 `@openui5/sap.m@1.71`) are the two UI5 versions of the smoke test;
-`@abap2ui5/embed-control` is exact, because its copy is committed in `src/02`.
+`@abap2ui5/embed-control` is exact, because its copy is committed in `src/02`;
+custom-controls is a commit (`CUSTOM_CONTROLS_COMMIT` in
+`test/e2e/build-backend.mjs`), fetched by `npm run e2e:build` and never
+committed.
 
 **What the gates cannot prove**: that a real Excel loads the add-in, the real
 Office.js under the page's CSP, logon and cookies in Excel on the web, that a
@@ -214,9 +229,10 @@ every run prints it:
 - **`src/01` is renamed**: `Z2UI5_CL_XL_DEMO` -> `ZMYUI5_CL_XL_DEMO` /
   `/CA2UI5/CL_XL_DEMO`, with its references to `z2ui5_if_app`,
   `z2ui5_if_client`, `z2ui5_cl_ui5_view_builder`. The UI5 namespace in its
-  view (`xmlns:z2ui5` = `z2ui5.cc`, the control `z2ui5.cc.ExcelBridge`) is a
-  frontend module id, not an ABAP object, and stays - abap2UI5's own rename
-  keeps it too.
+  view (`xmlns:z2ui5_cci` = `z2ui5_cci.cc`, the control
+  `z2ui5_cci.cc.ExcelBridge`) is a frontend module id, not an ABAP object,
+  and stays - custom-controls' own rename keeps its resource root
+  `z2ui5_cci` too.
 - **`src/02` is not renamed and not in the branch** (`renameSkip`): abaplint
   has no renamer for a BSP (WAPA) - backlog item `abaplint-rename-wapa`,
   abaplint PR #4721. Without the skip abaplint 2.120.92 renames the two ICF

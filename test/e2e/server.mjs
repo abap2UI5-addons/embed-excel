@@ -12,6 +12,10 @@
 //                                         UI5 from the @openui5 npm packages -
 //                                         what the system's UI5 is under a BSP
 //                                         (--ui5 1.136, the default, or 1.71)
+//   /sap/bc/ui5_ui5/sap/z2ui5_cci/cc/     the control modules of
+//                                         abap2UI5-addons/custom-controls
+//                                         (npm run e2e:build fetches them) -
+//                                         z2ui5_cci.cc.ExcelBridge of the demo
 //
 // Office.js is not served: it comes from Microsoft's CDN, and the tests
 // answer that URL with test/e2e/office-stub.js.
@@ -204,6 +208,87 @@ function serveBsp(req, res) {
   return res.type(MIME[path.extname(name)] || "text/plain").send(page);
 }
 
+// --- the community controls ------------------------------------------------
+// The demo's z2ui5_cci.cc.ExcelBridge is a control of abap2UI5-addons/
+// custom-controls, which a system has installed. There the abap2UI5 frontend
+// gets it from the service (?z2ui5-bundle=cci&z2ui5-name=<Control>,
+// answered from the addon's generated classes). The runtime here has no such
+// class, so serveCciBundle answers that request in its place, from the
+// addon's sources at the commit build-backend.mjs pins. A frontend older than
+// 1.152.0 falls back to the addon's former BSP z2ui5_cci instead and UI5
+// loads every module as a file of its own - the resource root the abap2UI5
+// service hands over (CCI_PATH); serveCci answers that.
+export const CCI_PATH = "/sap/bc/ui5_ui5/sap/z2ui5_cci";
+const CCI_DIR = path.join(
+  ROOT,
+  "test",
+  "e2e",
+  ".deps",
+  "custom-controls",
+  "app",
+  "webapp",
+  "cc",
+);
+if (!fs.existsSync(path.join(CCI_DIR, "ExcelBridge.js"))) {
+  console.error(
+    "server: test/e2e/.deps/custom-controls is missing - run npm run e2e:build first",
+  );
+  process.exit(1);
+}
+
+function serveCci(req, res) {
+  const name = /^\/cc\/([A-Za-z0-9]+)\.js$/.exec(req.path)?.[1];
+  const file = name && path.join(CCI_DIR, `${name}.js`);
+  if (!file || !fs.existsSync(file)) return res.status(404).send("not found");
+  return res.type(MIME[".js"]).send(fs.readFileSync(file));
+}
+
+// What the addon's z2ui5_cl_cci_bundle answers for a list of controls
+// (custom-controls, tools/app2abap.mjs, controlScript): ONE script that
+// preloads the named modules and the z2ui5_cci/cc modules they name, each as
+// a function-valued entry, plus z2ui5_cci/cc/Origin - the address the script
+// was loaded from. The addon serves a print of each module; the source is
+// the same code.
+const CCI_ROOT = "z2ui5_cci";
+function cciScript(list) {
+  const names = [];
+  const todo = list.split(",");
+  for (let i = 0; i < todo.length; i += 1) {
+    const name = todo[i];
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(name) || name === "Origin") continue;
+    if (
+      names.includes(name) ||
+      !fs.existsSync(path.join(CCI_DIR, `${name}.js`))
+    )
+      continue;
+    names.push(name);
+    const source = fs.readFileSync(path.join(CCI_DIR, `${name}.js`), "utf8");
+    for (const m of source.matchAll(/["'`]z2ui5_cci\/cc\/([A-Za-z0-9]+)["'`]/g))
+      todo.push(m[1]);
+  }
+  if (!names.length) return "";
+  const entry = (name, body) =>
+    `"${CCI_ROOT}/cc/${name}.js":function(){${body}\n}`;
+  return (
+    `(function(){var s=document.currentScript;var u=s&&s.src||"";sap.ui.require.preload({` +
+    [
+      entry("Origin", "sap.ui.define([],function(){return{url:u}})"),
+      ...names.map((name) =>
+        entry(name, fs.readFileSync(path.join(CCI_DIR, `${name}.js`), "utf8")),
+      ),
+    ].join(",") +
+    `});})();`
+  );
+}
+
+function serveCciBundle(req, res, next) {
+  if (req.method !== "GET" || req.query["z2ui5-bundle"] !== "cci")
+    return next();
+  const script = cciScript(String(req.query["z2ui5-name"] || ""));
+  if (!script) return res.status(404).send("not found");
+  return res.type(MIME[".js"]).send(script);
+}
+
 // --- a logon, when the test asks for one ------------------------------------
 // A request with the cookie z2ui5-logon=1 is one of a system that asks for
 // a logon. Without a session (the cookie z2ui5-session=1) the abap2UI5
@@ -250,9 +335,10 @@ await import(pathToFileURL(apps).href);
 
 const app = express();
 app.get("/idp", idp);
-app.use(ENDPOINT, logon, await createApp());
+app.use(ENDPOINT, logon, serveCciBundle, await createApp());
 app.use(BSP_LOGON_PATH, logon, serveBsp);
 app.use(`${BSP_PATH}/resources`, serveUi5);
+app.use(CCI_PATH, serveCci);
 app.use(BSP_PATH, serveBsp);
 app.get("/", (_req, res) => res.redirect(`${BSP_PATH}/index.html`));
 
