@@ -9,8 +9,7 @@
       "files": "/src/**/*.*"
     },
     {
-      // main, declared (CONVENTIONS section 9); the demo needs z2ui5.cc.ExcelBridge,
-      // released with abap2UI5 1.147.0
+      // main, declared (CONVENTIONS section 9)
       "url": "https://github.com/abap2UI5/abap2UI5",
       "branch": "main",
       "folder": "/.abaplint-deps/abap2UI5",

@@ -10,8 +10,13 @@
 //      test/e2e/.build/output
 //   3. abap2ui5-own-apps -> test/e2e/.build/apps: the class alone, its
 //      imports pointed at the runtime's own modules
+//   4. the control modules of abap2UI5-addons/custom-controls (its
+//      app/webapp/cc) at CUSTOM_CONTROLS_COMMIT -> test/e2e/.deps/
+//      custom-controls (CUSTOM_CONTROLS_DIR=<a checkout> takes them from
+//      there instead): the demo's z2ui5_cci.cc.ExcelBridge is that addon's
 //
-// test/e2e/server.mjs imports test/e2e/.build/apps/index.mjs after the boot.
+// test/e2e/server.mjs imports test/e2e/.build/apps/index.mjs after the boot
+// and serves the control modules from test/e2e/.deps/custom-controls.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -35,6 +40,12 @@ if (installed !== transpiler) {
   );
   process.exit(1);
 }
+
+// the commit of abap2UI5-addons/custom-controls whose ExcelBridge the smoke
+// test runs - move it with the addon, like the runtime pin
+const CUSTOM_CONTROLS_COMMIT = "43f67e144b17b79aabdd5b6941592ef69e4c53d8";
+const CUSTOM_CONTROLS_URL =
+  "https://github.com/abap2UI5-addons/custom-controls";
 
 const deps = path.join(ROOT, "test", "e2e", ".deps", "open-abap-core");
 const build = path.join(ROOT, "test", "e2e", ".build");
@@ -78,6 +89,40 @@ if (headOf(deps) !== openAbapCore) {
     ]);
     run("git", ["-C", deps, "checkout", "-q", "FETCH_HEAD"]);
   }
+}
+
+// only app/webapp/cc: the repository carries some 40 MB of generated
+// library classes the test does not need (a partial, sparse fetch)
+const controls = path.join(ROOT, "test", "e2e", ".deps", "custom-controls");
+const controlsCc = path.join(controls, "app", "webapp", "cc");
+const givenControls = process.env.CUSTOM_CONTROLS_DIR;
+if (givenControls) {
+  const cc = path.join(givenControls, "app", "webapp", "cc");
+  if (!fs.existsSync(path.join(cc, "ExcelBridge.js"))) {
+    console.error(
+      `build-backend: CUSTOM_CONTROLS_DIR=${givenControls} has no app/webapp/cc/ExcelBridge.js`,
+    );
+    process.exit(1);
+  }
+  fs.rmSync(controls, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(controlsCc), { recursive: true });
+  fs.cpSync(cc, controlsCc, { recursive: true });
+} else if (headOf(controls) !== CUSTOM_CONTROLS_COMMIT) {
+  fs.rmSync(controls, { recursive: true, force: true });
+  run("git", ["init", "-q", controls]);
+  run("git", ["-C", controls, "sparse-checkout", "set", "app/webapp/cc"]);
+  run("git", [
+    "-C",
+    controls,
+    "fetch",
+    "-q",
+    "--depth",
+    "1",
+    "--filter=blob:none",
+    CUSTOM_CONTROLS_URL,
+    CUSTOM_CONTROLS_COMMIT,
+  ]);
+  run("git", ["-C", controls, "checkout", "-q", "FETCH_HEAD"]);
 }
 
 fs.rmSync(build, { recursive: true, force: true });

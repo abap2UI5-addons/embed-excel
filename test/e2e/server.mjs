@@ -12,6 +12,10 @@
 //                                         UI5 from the @openui5 npm packages -
 //                                         what the system's UI5 is under a BSP
 //                                         (--ui5 1.136, the default, or 1.71)
+//   /sap/bc/ui5_ui5/sap/z2ui5_cci/cc/     the control modules of
+//                                         abap2UI5-addons/custom-controls
+//                                         (npm run e2e:build fetches them) -
+//                                         z2ui5_cci.cc.ExcelBridge of the demo
 //
 // Office.js is not served: it comes from Microsoft's CDN, and the tests
 // answer that URL with test/e2e/office-stub.js.
@@ -204,6 +208,40 @@ function serveBsp(req, res) {
   return res.type(MIME[path.extname(name)] || "text/plain").send(page);
 }
 
+// --- the community controls ------------------------------------------------
+// The demo's z2ui5_cci.cc.ExcelBridge is a control of abap2UI5-addons/
+// custom-controls, which a system has installed. There the abap2UI5 frontend
+// gets it from the service (?z2ui5-bundle=cci, answered from the addon's
+// generated classes); where the service has none, as here, the frontend falls
+// back to the addon's former BSP z2ui5_cci and UI5 loads every module as a
+// file of its own - the resource root the abap2UI5 service hands over
+// (CCI_PATH). These are the addon's sources at the commit build-backend.mjs
+// pins.
+export const CCI_PATH = "/sap/bc/ui5_ui5/sap/z2ui5_cci";
+const CCI_DIR = path.join(
+  ROOT,
+  "test",
+  "e2e",
+  ".deps",
+  "custom-controls",
+  "app",
+  "webapp",
+  "cc",
+);
+if (!fs.existsSync(path.join(CCI_DIR, "ExcelBridge.js"))) {
+  console.error(
+    "server: test/e2e/.deps/custom-controls is missing - run npm run e2e:build first",
+  );
+  process.exit(1);
+}
+
+function serveCci(req, res) {
+  const name = /^\/cc\/([A-Za-z0-9]+)\.js$/.exec(req.path)?.[1];
+  const file = name && path.join(CCI_DIR, `${name}.js`);
+  if (!file || !fs.existsSync(file)) return res.status(404).send("not found");
+  return res.type(MIME[".js"]).send(fs.readFileSync(file));
+}
+
 // --- a logon, when the test asks for one ------------------------------------
 // A request with the cookie z2ui5-logon=1 is one of a system that asks for
 // a logon. Without a session (the cookie z2ui5-session=1) the abap2UI5
@@ -253,6 +291,7 @@ app.get("/idp", idp);
 app.use(ENDPOINT, logon, await createApp());
 app.use(BSP_LOGON_PATH, logon, serveBsp);
 app.use(`${BSP_PATH}/resources`, serveUi5);
+app.use(CCI_PATH, serveCci);
 app.use(BSP_PATH, serveBsp);
 app.get("/", (_req, res) => res.redirect(`${BSP_PATH}/index.html`));
 

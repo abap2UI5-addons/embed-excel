@@ -6,7 +6,7 @@
   Every name in double braces below is a placeholder the script replaces.
 
   Task pane, Excel only (Workbook), ReadWriteDocument, ExcelApi 1.4 - the
-  newest API set z2ui5.cc.ExcelBridge uses (Range.getUsedRangeOrNullObject).
+  newest API set z2ui5_cci.cc.ExcelBridge uses (Range.getUsedRangeOrNullObject).
   One ribbon button on the Home tab opens the task pane.
 -->
 <OfficeApp
