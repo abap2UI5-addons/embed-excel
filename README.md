@@ -443,7 +443,7 @@ date cells as ISO dates. The control's own documentation is the header of
 The host page also hands the app `office_host` (`Excel`, or empty outside
 Office) and `office_platform` (`PC`, `Mac`, `OfficeOnline`, ...) as startup
 parameters, and every other URL parameter of the page except `app`,
-`endpoint`, `sap-*` and Office's `_host_Info`.
+`endpoint`, `logon`, `sap-*` and Office's `_host_Info`.
 
 The demo (`Z2UI5_CL_XL_DEMO`): a material list with *Export to Excel* (a new
 sheet with an Excel table, per export), *Take selection* (the selected cells
