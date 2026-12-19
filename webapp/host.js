@@ -86,9 +86,7 @@ sap.ui.define(["z2ui5/embed/Container"], (Container) => {
   function wireMessageClose() {
     const close = byId("z2ui5xl-message-close");
     if (!close) return;
-    close.addEventListener("click", () => {
-      byId("z2ui5xl-message").hidden = true;
-    });
+    close.addEventListener("click", hideMessage);
   }
 
   // What Office.onReady( ) reports: { host, platform } - both null outside

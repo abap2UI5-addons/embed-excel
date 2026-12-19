@@ -278,8 +278,14 @@ CLASS z2ui5_cl_xl_demo IMPLEMENTATION.
         show_status( text = |Selected in Excel: { client->get_event_arg( ) }|
                      type = `Information` ).
       WHEN `XL_ERROR`.
-        show_status( text = |Excel: { client->get_event_arg( ) } ({ client->get_event_arg( 2 ) })|
-                     type = `Error` ).
+        " the code is empty for an error Excel gave none - no "()" then
+        IF client->get_event_arg( 2 ) IS INITIAL.
+          show_status( text = |Excel: { client->get_event_arg( ) }|
+                       type = `Error` ).
+        ELSE.
+          show_status( text = |Excel: { client->get_event_arg( ) } ({ client->get_event_arg( 2 ) })|
+                       type = `Error` ).
+        ENDIF.
     ENDCASE.
 
   ENDMETHOD.

@@ -179,6 +179,13 @@ test("an Excel error reaches the app", async ({ page }) => {
   await expect(
     strip(page, "Excel: The sheet is protected (AccessDenied)"),
   ).toBeVisible();
+  // an error without a code: the message alone, no empty "()"
+  await page.evaluate(() => {
+    window.__excel.failNext = { message: "Something went wrong" };
+  });
+  await page.getByRole("button", { name: "Export to Excel" }).click();
+  await expect(strip(page, "Excel: Something went wrong")).toBeVisible();
+  await expect(strip(page, "Something went wrong (")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
