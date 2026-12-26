@@ -233,14 +233,17 @@ every run prints it:
   `z2ui5_cci.cc.ExcelBridge`) is a frontend module id, not an ABAP object,
   and stays - custom-controls' own rename keeps its resource root
   `z2ui5_cci` too.
-- **`src/02` is not renamed and not in the branch** (`renameSkip`): abaplint
-  has no renamer for a BSP (WAPA) - backlog item `abaplint-rename-wapa`,
-  abaplint PR #4721. Without the skip abaplint 2.120.92 renames the two ICF
-  nodes (name, URL, but not the URL hash in the file name) and leaves the BSP
-  they serve as `Z2UI5_XL` - a broken half, which the script reports as "0
-  issues". Do not take `src/02` out of `renameSkip` before abaplint renames a
-  WAPA; then `build-bsp.mjs`, `bsp:check`, the manifest's default `--path`
-  and the README have to follow.
+- **`src/02` is not renamed and not in the branch** (`renameSkip`). abaplint
+  renames a BSP since 2.120.121 and `rename.mjs` hands it over - without the
+  skip `Z2UI5_XL`, its pages and its two ICF nodes all get the new name. What
+  no rename changes is what the pages say: `host.js` starts
+  `Z2UI5_CL_XL_DEMO` on `/sap/bc/z2ui5` when its URL names no `app` or
+  `endpoint`, `auth.js` asks the same service. A renamed copy would start the
+  original's app. Do not take `src/02` out of `renameSkip` before the pages
+  derive both from their own address; then the README and the comments in
+  `ci.yaml` and `build-rename.yaml` have to follow. `build-bsp.mjs`,
+  `bsp:check` and the manifest's default `--path` do not: they work on
+  `main`, which keeps its names.
 - **Nothing outside `src/` is renamed**, and nothing has to be while the BSP
   keeps its name: `webapp/`, `scripts/manifest.mjs`, the tests and the
   workflows name `z2ui5_xl` and the defaults `Z2UI5_CL_XL_DEMO` and
